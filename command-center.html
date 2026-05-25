@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Carlos — Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0A0A0A;
+    --surface: rgba(255,255,255,0.025);
+    --border: rgba(255,255,255,0.07);
+    --green: #C8FF00;
+    --orange: #FF6B35;
+    --purple: #A78BFA;
+    --blue: #60A5FA;
+    --yellow: #FBBF24;
+    --teal: #38BDF8;
+    --red: #F87171;
+    --emerald: #34D399;
+    --text: #fff;
+    --muted: rgba(255,255,255,0.4);
+    --dim: rgba(255,255,255,0.2);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); font-family: 'Space Mono', monospace; min-height: 100vh; }
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes pulse { 0%,100% { opacity:0.35; } 50% { opacity:0.65; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .fade-up { animation: fadeUp 0.35s ease forwards; }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+  }
+  .header-left .eyebrow { font-size: 8px; letter-spacing: 4px; color: var(--muted); margin-bottom: 4px; }
+  .header-left .dateline { font-family: 'DM Serif Display', serif; font-size: 20px; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tab-btn {
+    font-family: 'Space Mono', monospace; font-size: 8px; letter-spacing: 2px;
+    padding: 6px 12px; cursor: pointer; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); text-transform: uppercase;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+  .tab-btn.active { color: var(--green); border-color: rgba(200,255,0,0.5); background: rgba(200,255,0,0.06); }
+
+  /* ── MAIN ── */
+  main { padding: 24px 28px; max-width: 880px; margin: 0 auto; }
+  .panel { display: none; flex-direction: column; gap: 12px; }
+  .panel.active { display: flex; }
+
+  /* ── SECTION LABEL ── */
+  .section-label { font-size: 8px; letter-spacing: 3px; color: var(--muted); margin-bottom: 2px; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 2px; overflow: hidden;
+  }
+  .card-body { padding: 18px; }
+  .card-label { font-size: 9px; letter-spacing: 3px; margin-bottom: 14px; }
+
+  /* ── SCHEDULE BLOCK ── */
+  .block-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 16px;
+  }
+  .block-name { font-size: 8px; letter-spacing: 2px; margin-bottom: 3px; }
+  .block-time { font-family: 'DM Serif Display', serif; font-size: 16px; }
+  .block-dur { font-size: 11px; color: var(--muted); }
+  .block-tasks { padding: 8px 16px 14px; display: flex; flex-direction: column; gap: 0; }
+  .task-row {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .task-row:last-child { border-bottom: none; }
+  .task-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+  .task-name { font-size: 11px; color: var(--text); margin-bottom: 2px; }
+  .task-detail { font-size: 8px; color: var(--muted); }
+
+  /* ── EDITABLE TASK ── */
+  .editable-task {
+    font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text);
+    background: transparent; border: none; outline: none;
+    width: 100%; resize: none; line-height: 1.5;
+    caret-color: var(--green);
+  }
+  .editable-task::placeholder { color: rgba(255,255,255,0.2); font-style: italic; }
+  .editable-hint { font-size: 7px; letter-spacing: 2px; color: rgba(255,255,255,0.15); margin-top: 4px; }
+
+  /* ── PRIORITIES STRIP ── */
+  .priorities {
+    padding: 14px 18px; background: rgba(200,255,0,0.04);
+    border: 1px solid rgba(200,255,0,0.12); border-radius: 2px;
+  }
+  .priorities-label { font-size: 8px; letter-spacing: 3px; color: var(--green); margin-bottom: 10px; }
+  .priority-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .priority-tag {
+    font-size: 10px; color: var(--text); background: rgba(200,255,0,0.07);
+    border: 1px solid rgba(200,255,0,0.18); padding: 5px 12px;
+  }
+
+  /* ── NEWS ── */
+  .news-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 10px; background: rgba(255,255,255,0.015);
+    border-left: 2px solid rgba(200,255,0,0.25); margin-bottom: 6px;
+  }
+  .news-item:last-child { margin-bottom: 0; }
+  .news-num { font-size: 9px; color: var(--green); min-width: 20px; margin-top: 2px; }
+  .news-title { font-family: 'DM Serif Display', serif; font-size: 13px; line-height: 1.35; margin-bottom: 3px; }
+  .news-meta { font-size: 8px; color: var(--muted); }
+
+  /* ── STARTUPS ── */
+  .startup-item {
+    padding: 10px 12px; background: rgba(255,107,53,0.04);
+    border-left: 2px solid rgba(255,107,53,0.35); margin-bottom: 6px;
+  }
+  .startup-item:last-child { margin-bottom: 0; }
+  .startup-row { display: flex; justify-content: space-between; align-items: flex-start; }
+  .startup-name { font-family: 'DM Serif Display', serif; font-size: 14px; }
+  .startup-stage { font-size: 7px; color: var(--orange); background: rgba(255,107,53,0.1); padding: 2px 7px; }
+  .startup-insight { font-size: 9px; color: rgba(255,255,255,0.45); margin-top: 5px; line-height: 1.5; }
+
+  /* ── INSTAGRAM ── */
+  .ig-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; background: rgba(255,255,255,0.015); margin-bottom: 5px;
+  }
+  .ig-row:last-child { margin-bottom: 0; }
+  .ig-handle { font-size: 11px; }
+  .ig-topic { font-size: 8px; color: var(--muted); }
+
+  /* ── READING ── */
+  .discipline-chip {
+    font-size: 10px; padding: 5px 12px; display: inline-block;
+  }
+  .reading-note {
+    padding: 12px 14px; margin-top: 14px; font-size: 10px;
+    color: rgba(255,255,255,0.5); line-height: 1.75;
+  }
+  .book-row {
+    display: flex; gap: 10px; align-items: center;
+    padding: 6px 10px; background: rgba(255,255,255,0.015); margin-bottom: 4px;
+  }
+  .book-num { font-size: 8px; min-width: 16px; }
+  .book-title { font-size: 10px; color: rgba(255,255,255,0.6); }
+  .discipline-section { margin-bottom: 14px; }
+  .discipline-section:last-child { margin-bottom: 0; }
+
+  /* ── FIGURE CARD ── */
+  .figure-avatar {
+    width: 50px; height: 50px; border-radius: 2px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Serif Display', serif; font-size: 22px;
+  }
+  .figure-name { font-family: 'DM Serif Display', serif; font-size: 22px; margin-bottom: 4px; }
+  .figure-why { font-size: 10px; color: rgba(255,255,255,0.55); line-height: 1.65; }
+  .chip { font-size: 8px; padding: 2px 8px; display: inline-block; }
+
+  /* ── ROSTER ── */
+  .roster-chip {
+    font-size: 8px; padding: 4px 9px; cursor: pointer;
+    transition: opacity 0.15s;
+    display: inline-block; margin: 3px;
+  }
+  .roster-chip:hover { opacity: 0.8; }
+
+  /* ── DEEP DIVE BTN ── */
+  .deep-btn {
+    font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 2px;
+    padding: 9px 0; width: 100%; cursor: pointer; border: 1px solid;
+    background: transparent; margin-top: 14px; transition: all 0.15s;
+    text-transform: uppercase;
+  }
+  .deep-btn:hover { opacity: 0.75; }
+
+  /* ── MODAL ── */
+  #modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.88); align-items: center; justify-content: center; padding: 20px;
+  }
+  #modal-overlay.open { display: flex; }
+  #modal-box {
+    background: #0F0F0F; border-radius: 2px;
+    width: 100%; max-width: 660px; max-height: 88vh; overflow-y: auto;
+    padding: 26px; animation: fadeUp 0.25s ease;
+  }
+  .modal-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+  .modal-era { font-size: 8px; letter-spacing: 3px; margin-bottom: 6px; }
+  .modal-name { font-family: 'DM Serif Display', serif; font-size: 28px; line-height: 1; }
+  .modal-tagline { font-size: 10px; color: rgba(255,255,255,0.45); margin-top: 8px; line-height: 1.55; font-style: italic; }
+  .esc-btn {
+    font-family: 'Space Mono', monospace; font-size: 10px;
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 12px; cursor: pointer; flex-shrink: 0;
+  }
+  .died-for {
+    padding: 14px 16px; margin-bottom: 16px;
+    border-left: 3px solid;
+  }
+  .died-label { font-size: 8px; letter-spacing: 3px; margin-bottom: 8px; }
+  .died-text { font-family: 'DM Serif Display', serif; font-size: 14px; line-height: 1.65; }
+  .contrarian-box {
+    padding: 12px 14px; margin-bottom: 16px;
+    background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07);
+  }
+  .contrarian-label { font-size: 8px; letter-spacing: 3px; color: var(--orange); margin-bottom: 8px; }
+  .contrarian-text { font-size: 10px; color: rgba(255,255,255,0.6); line-height: 1.75; }
+  .modal-tabs { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
+  .modal-tab {
+    font-family: 'Space Mono', monospace; font-size: 8px; letter-spacing: 2px;
+    padding: 5px 11px; cursor: pointer; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); text-transform: uppercase;
+    transition: all 0.12s;
+  }
+  .modal-tab.active { border-color: rgba(255,255,255,0.3); color: var(--text); background: rgba(255,255,255,0.04); }
+  .modal-section { display: none; }
+  .modal-section.active { display: block; }
+
+  .belief-row { display: flex; gap: 14px; margin-bottom: 14px; }
+  .belief-num {
+    font-size: 8px; width: 24px; height: 24px; display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0; margin-top: 2px;
+    border: 1px solid;
+  }
+  .belief-title { font-family: 'DM Serif Display', serif; font-size: 15px; margin-bottom: 4px; }
+  .belief-text { font-size: 10px; color: rgba(255,255,255,0.5); line-height: 1.75; }
+
+  .principle-row { padding: 13px 15px; border-left: 2px solid; margin-bottom: 8px; }
+  .principle-title { font-family: 'DM Serif Display', serif; font-size: 14px; margin-bottom: 6px; }
+  .principle-text { font-size: 10px; color: rgba(255,255,255,0.5); line-height: 1.7; }
+
+  .work-row { display: flex; gap: 12px; align-items: flex-start; padding: 11px; background: rgba(255,255,255,0.02); margin-bottom: 6px; }
+  .work-num { font-size: 8px; min-width: 20px; margin-top: 3px; }
+  .work-title { font-family: 'DM Serif Display', serif; font-size: 14px; font-style: italic; margin-bottom: 4px; }
+  .work-why { font-size: 9px; color: rgba(255,255,255,0.45); line-height: 1.6; }
+
+  .day-row { display: flex; gap: 12px; padding: 9px 13px; background: rgba(255,255,255,0.02); margin-bottom: 5px; }
+  .day-label { font-size: 8px; min-width: 35px; margin-top: 2px; }
+  .day-text { font-size: 10px; color: rgba(255,255,255,0.6); line-height: 1.65; }
+  .question-box { margin-top: 14px; padding: 16px; }
+  .question-label { font-size: 8px; letter-spacing: 3px; margin-bottom: 8px; }
+  .question-text { font-family: 'DM Serif Display', serif; font-size: 15px; line-height: 1.6; font-style: italic; }
+
+  /* skeleton loader */
+  .skeleton { background: rgba(255,255,255,0.05); border-radius: 2px; animation: pulse 1.5s infinite; }
+
+  /* spinner */
+  .spinner { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.1); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 30px auto; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="eyebrow">CARLOS — COMMAND CENTER</div>
+    <div class="dateline" id="dateline"></div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="schedule">Schedule</button>
+    <button class="tab-btn" data-tab="briefing">Briefing</button>
+    <button class="tab-btn" data-tab="reading">Reading</button>
+    <button class="tab-btn" data-tab="figure">Figure</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── SCHEDULE ── -->
+  <div class="panel active fade-up" id="panel-schedule">
+    <div class="section-label">TODAY'S ARCHITECTURE</div>
+
+    <!-- Block: Deep Work 1 -->
+    <div class="card" id="block-dw1">
+      <div class="block-header" style="border-left:3px solid var(--green); background:rgba(200,255,0,0.05);">
+        <div>
+          <div class="block-name" style="color:var(--green);">DEEP WORK BLOCK 1</div>
+          <div class="block-time">08:00 – 11:00</div>
+        </div>
+        <div class="block-dur">3h</div>
+      </div>
+      <div class="block-tasks">
+        <div class="task-row">
+          <div class="task-dot" style="background:var(--green);"></div>
+          <div style="flex:1;">
+            <textarea class="editable-task" rows="2" placeholder="What are you building today?" data-key="dw1-task"></textarea>
+            <div class="editable-hint">EDITABLE · AUTO-SAVED</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block: Knowledge Hour -->
+    <div class="card">
+      <div class="block-header" style="border-left:3px solid var(--orange); background:rgba(255,107,53,0.05);">
+        <div>
+          <div class="block-name" style="color:var(--orange);">KNOWLEDGE HOUR</div>
+          <div class="block-time">11:00 – 12:00</div>
+        </div>
+        <div class="block-dur">1h</div>
+      </div>
+      <div class="block-tasks">
+        <div class="task-row"><div class="task-dot" style="background:rgba(255,255,255,0.2);"></div><div><div class="task-name">AI &amp; Mgmt News Widget</div><div class="task-detail">15 min — read daily briefing</div></div></div>
+        <div class="task-row"><div class="task-dot" style="background:rgba(255,255,255,0.2);"></div><div><div class="task-name">5 Startups of the Day</div><div class="task-detail">15 min — one insight per startup</div></div></div>
+        <div class="task-row"><div class="task-dot" style="background:rgba(255,255,255,0.2);"></div><div><div class="task-name">Instagram 5 Accounts</div><div class="task-detail">15 min — posts + written reflection</div></div></div>
+        <div class="task-row"><div class="task-dot" style="background:rgba(255,255,255,0.2);"></div><div><div class="task-name">Figure of the Week</div><div class="task-detail">15 min — deepen study on current figure</div></div></div>
+      </div>
+    </div>
+
+    <!-- Block: Deep Work 2 -->
+    <div class="card">
+      <div class="block-header" style="border-left:3px solid var(--green); background:rgba(200,255,0,0.05);">
+        <div>
+          <div class="block-name" style="color:var(--green);">DEEP WORK BLOCK 2</div>
+          <div class="block-time">13:00 – 15:30</div>
+        </div>
+        <div class="block-dur">2.5h</div>
+      </div>
+      <div class="block-tasks">
+        <div class="task-row">
+          <div class="task-dot" style="background:var(--green);"></div>
+          <div style="flex:1;">
+            <textarea class="editable-task" rows="2" placeholder="What are you studying / working on?" data-key="dw2-task"></textarea>
+            <div class="editable-hint">EDITABLE · AUTO-SAVED</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block: Reading Hour -->
+    <div class="card">
+      <div class="block-header" style="border-left:3px solid var(--purple); background:rgba(167,139,250,0.05);">
+        <div>
+          <div class="block-name" style="color:var(--purple);">READING HOUR</div>
+          <div class="block-time">15:30 – 16:30</div>
+        </div>
+        <div class="block-dur">1h</div>
+      </div>
+      <div class="block-tasks">
+        <div class="task-row">
+          <div class="task-dot" style="background:var(--purple);"></div>
+          <div style="flex:1;">
+            <textarea class="editable-task" rows="2" placeholder="What are you reading? Note the book, chapter, and one insight." data-key="reading-task"></textarea>
+            <div class="editable-hint">EDITABLE · AUTO-SAVED</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block: Deep Work 3 -->
+    <div class="card">
+      <div class="block-header" style="border-left:3px solid var(--green); background:rgba(200,255,0,0.05);">
+        <div>
+          <div class="block-name" style="color:var(--green);">DEEP WORK BLOCK 3</div>
+          <div class="block-time">16:30 – 18:00</div>
+        </div>
+        <div class="block-dur">1.5h</div>
+      </div>
+      <div class="block-tasks">
+        <div class="task-row">
+          <div class="task-dot" style="background:var(--green);"></div>
+          <div style="flex:1;">
+            <textarea class="editable-task" rows="2" placeholder="What are you reading or finishing today?" data-key="dw3-task"></textarea>
+            <div class="editable-hint">EDITABLE · AUTO-SAVED</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Priorities strip -->
+    <div class="priorities">
+      <div class="priorities-label">TODAY REVOLVES AROUND</div>
+      <div class="priority-tags">
+        <div class="priority-tag">⌨ Build Founders AI</div>
+        <div class="priority-tag">📖 Syndication Study</div>
+        <div class="priority-tag">📕 Goldman Book</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BRIEFING ── -->
+  <div class="panel" id="panel-briefing">
+    <!-- News -->
+    <div class="card card-body">
+      <div class="card-label" style="color:var(--green); display:flex; gap:14px; align-items:center;">
+        <span>AI & MGMT BRIEFING</span>
+        <span style="color:var(--muted); font-size:8px;" id="brief-date"></span>
+      </div>
+      <div id="news-container"><div class="spinner"></div></div>
+    </div>
+    <!-- Startups -->
+    <div class="card card-body">
+      <div class="card-label" style="color:var(--orange);">5 STARTUPS TODAY</div>
+      <div id="startups-container"><div class="spinner"></div></div>
+    </div>
+    <!-- Instagram -->
+    <div class="card card-body">
+      <div class="card-label" style="color:var(--muted);">DAILY ACCOUNTS</div>
+      <div class="ig-row"><span class="ig-handle">@paulgraham</span><span class="ig-topic">Startup thinking</span></div>
+      <div class="ig-row"><span class="ig-handle">@naval</span><span class="ig-topic">Wealth &amp; philosophy</span></div>
+      <div class="ig-row"><span class="ig-handle">@hubermanlab</span><span class="ig-topic">Neuroscience &amp; performance</span></div>
+      <div class="ig-row"><span class="ig-handle">@dailystoic</span><span class="ig-topic">Stoic practice</span></div>
+      <div class="ig-row"><span class="ig-handle">@thefoundeproject</span><span class="ig-topic">Founder stories</span></div>
+    </div>
+  </div>
+
+  <!-- ── READING ── -->
+  <div class="panel" id="panel-reading">
+    <div class="card card-body">
+      <div class="card-label" style="color:var(--purple);">READING HOUR — THIS WEEK</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;" id="discipline-chips"></div>
+      <div id="reading-note" class="reading-note" style="border-left:2px solid;"></div>
+    </div>
+    <div id="reading-canons"></div>
+  </div>
+
+  <!-- ── FIGURE ── -->
+  <div class="panel" id="panel-figure">
+    <div class="card card-body" id="figure-of-week"></div>
+    <div class="card card-body">
+      <div class="card-label" style="color:var(--muted);" id="roster-label"></div>
+      <div id="roster-chips"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ── DEEP DIVE MODAL ── -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <div class="modal-top">
+      <div>
+        <div class="modal-era" id="modal-era"></div>
+        <div class="modal-name" id="modal-name"></div>
+        <div class="modal-tagline" id="modal-tagline"></div>
+      </div>
+      <button class="esc-btn" id="modal-close">ESC</button>
+    </div>
+    <div class="died-for" id="modal-died">
+      <div class="died-label" id="modal-died-label">WHAT THEY WOULD DIE FOR</div>
+      <div class="died-text" id="modal-died-text"></div>
+    </div>
+    <div class="contrarian-box">
+      <div class="contrarian-label">THE CONTRARIAN CONVICTION</div>
+      <div class="contrarian-text" id="modal-contrarian"></div>
+    </div>
+    <div class="modal-tabs">
+      <button class="modal-tab active" data-msec="beliefs">Beliefs</button>
+      <button class="modal-tab" data-msec="business">Business</button>
+      <button class="modal-tab" data-msec="works">Works</button>
+      <button class="modal-tab" data-msec="plan">Study Plan</button>
+    </div>
+    <div class="modal-section active" id="msec-beliefs"></div>
+    <div class="modal-section" id="msec-business"></div>
+    <div class="modal-section" id="msec-works"></div>
+    <div class="modal-section" id="msec-plan"></div>
+    <div id="modal-loader" style="display:none;"><div class="spinner"></div><div style="text-align:center;font-size:8px;letter-spacing:3px;color:var(--muted);margin-top:4px;">LOADING DEEP PROFILE...</div></div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const DOMAIN_COLORS = {
+  "Philosophy": "#A78BFA", "Economics": "#34D399", "Science": "#60A5FA",
+  "Politics": "#F87171", "AI/Tech": "#C8FF00", "Startups": "#FB923C",
+  "Investing": "#FBBF24", "Real Estate": "#38BDF8"
+};
+
+const FIGURES = [
+  { name:"Socrates", domain:"Philosophy", era:"470–399 BC", why:"Invented the dialectic; all Western philosophy traces back to him" },
+  { name:"Marcus Aurelius", domain:"Philosophy", era:"121–180 AD", why:"Stoic emperor; Meditations is a timeless manual on virtue and power" },
+  { name:"Nietzsche", domain:"Philosophy", era:"1844–1900", why:"Will to power, death of God — most provocative modern philosopher" },
+  { name:"Epictetus", domain:"Philosophy", era:"50–135 AD", why:"Stoic philosophy from a slave's perspective; pure inner freedom" },
+  { name:"Aristotle", domain:"Philosophy", era:"384–322 BC", why:"First systematic thinker across logic, ethics, biology, politics" },
+  { name:"Adam Smith", domain:"Economics", era:"1723–1790", why:"Father of modern economics; the invisible hand, Wealth of Nations" },
+  { name:"Milton Friedman", domain:"Economics", era:"1912–2006", why:"Monetarism; free-market capitalism; shaped Reagan/Thatcher era" },
+  { name:"Friedrich Hayek", domain:"Economics", era:"1899–1992", why:"Free markets, spontaneous order — father of modern conservatism" },
+  { name:"Joseph Schumpeter", domain:"Economics", era:"1883–1950", why:"Creative destruction — the defining idea of capitalism's dynamism" },
+  { name:"Thomas Sowell", domain:"Economics", era:"1930–", why:"Constrained vs unconstrained vision; economics as empirical humility" },
+  { name:"Ludwig von Mises", domain:"Economics", era:"1881–1973", why:"Austrian economics; praxeology; Human Action is the magnum opus" },
+  { name:"Isaac Newton", domain:"Science", era:"1643–1727", why:"Gravity, calculus, laws of motion — possibly the greatest scientific mind" },
+  { name:"Alan Turing", domain:"Science", era:"1912–1954", why:"Invented computing theory; broke Enigma; defined artificial intelligence" },
+  { name:"Claude Shannon", domain:"Science", era:"1916–2001", why:"Information theory — mathematical foundation of the digital age" },
+  { name:"Julius Caesar", domain:"Politics", era:"100–44 BC", why:"Transformed Rome from Republic to Empire; shaped the Western calendar" },
+  { name:"Napoleon Bonaparte", domain:"Politics", era:"1769–1821", why:"Reshaped Europe, exported revolutionary law, redrew borders" },
+  { name:"Machiavelli", domain:"Politics", era:"1469–1527", why:"The Prince — first modern political realist; power divorced from morality" },
+  { name:"Sam Altman", domain:"AI/Tech", era:"1985–", why:"CEO of OpenAI; navigating AGI development at civilization scale" },
+  { name:"Jensen Huang", domain:"AI/Tech", era:"1963–", why:"Built Nvidia into the infrastructure backbone of the AI era" },
+  { name:"Patrick Collison", domain:"Startups", era:"1988–", why:"Built Stripe; one of the most intellectually serious founders alive" },
+  { name:"Marc Andreessen", domain:"Startups", era:"1971–", why:"Invented the browser; built a16z; the most influential VC thinker" },
+  { name:"Paul Graham", domain:"Startups", era:"1964–", why:"Founded YC; his essays are the canonical startup scripture" },
+  { name:"Peter Thiel", domain:"Startups", era:"1967–", why:"Zero to One; contrarian thinking on monopoly and progress" },
+  { name:"Elon Musk", domain:"AI/Tech", era:"1971–", why:"Tesla, SpaceX, xAI — bets everything on long-horizon civilizational impact" },
+  { name:"Jeff Bezos", domain:"Startups", era:"1964–", why:"Built Amazon; Day 1 thinking; long-term orientation as competitive moat" },
+  { name:"Naval Ravikant", domain:"Startups", era:"1974–", why:"AngelList founder; philosopher of wealth, leverage, and specific knowledge" },
+  { name:"Charlie Munger", domain:"Investing", era:"1924–2023", why:"Mental models as the foundation of investing and life decisions" },
+  { name:"Warren Buffett", domain:"Investing", era:"1930–", why:"Greatest capital allocator in history; patience as competitive advantage" },
+];
+
+const DISCIPLINES = [
+  { label:"Philosophy", color:"#A78BFA", icon:"φ",
+    note:"Read one primary source this week. No summaries — go straight to the text. Annotate, underline, argue with it.",
+    books:["Meditations — Marcus Aurelius","Thus Spoke Zarathustra — Nietzsche","The Republic — Plato","The Enchiridion — Epictetus","Beyond Good and Evil — Nietzsche"] },
+  { label:"Investing", color:"#FBBF24", icon:"◈",
+    note:"One chapter from a canonical investing text. Focus on principles, not tactics. Ask: how would this change how I allocate capital?",
+    books:["The Intelligent Investor — Graham","Poor Charlie's Almanack — Munger","Zero to One — Thiel","The Most Important Thing — Marks","Margin of Safety — Klarman"] },
+  { label:"Real Estate", color:"#38BDF8", icon:"⌂",
+    note:"Study one deal structure, market, or asset class in depth. Think about capital stack, returns, and what the operator is actually betting on.",
+    books:["The Millionaire Real Estate Investor — Keller","What Every RE Investor Needs to Know — Gallinelli","Commercial Real Estate Investing — Poorvu","The Real Estate Game — Poorvu","Emerging Real Estate Markets — Lindahl"] },
+  { label:"Technology", color:"#C8FF00", icon:"⚡",
+    note:"Read deeply on one technical concept shaping AI or software infrastructure. Understand it well enough to explain it from first principles.",
+    books:["The Innovator's Dilemma — Christensen","Zero to One — Thiel","The Hard Thing About Hard Things — Horowitz","Turing's Cathedral — Dyson","The Dream Machine — Waldrop"] },
+];
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function getWeekNumber() {
+  const now = new Date(), start = new Date(now.getFullYear(), 0, 1);
+  return Math.ceil(((now - start) / 86400000 + start.getDay() + 1) / 7);
+}
+function getCurrentFigure() { return FIGURES[getWeekNumber() % FIGURES.length]; }
+function hex(c, a) {
+  // return rgba from hex + alpha
+  const r = parseInt(c.slice(1,3),16), g = parseInt(c.slice(3,5),16), b = parseInt(c.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// ── DATELINE ─────────────────────────────────────────────────────────────────
+document.getElementById('dateline').textContent =
+  new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+document.getElementById('brief-date').textContent =
+  new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    const panel = document.getElementById('panel-' + btn.dataset.tab);
+    panel.classList.add('active');
+    panel.classList.remove('fade-up');
+    void panel.offsetWidth;
+    panel.classList.add('fade-up');
+  });
+});
+
+// ── EDITABLE TASKS — persistence ─────────────────────────────────────────────
+document.querySelectorAll('.editable-task').forEach(ta => {
+  const key = 'task_' + ta.dataset.key;
+  ta.value = localStorage.getItem(key) || '';
+  ta.addEventListener('input', () => localStorage.setItem(key, ta.value));
+});
+
+// ── GNEWS — key management + fetch ───────────────────────────────────────────
+// GNews API supports browser (CORS-safe), free tier = 100 req/day
+// We cache per day so we only use 2 requests per day total.
+
+const NEWS_KEY_STORAGE = 'gnews_key';
+const SIGNAL_WORDS = ['ai','llm','agent','startup','venture','gpt','model','anthropic','openai','funding','seed','series','infrastructure','agentic','fintech','capital','ml','nvidia','deepmind'];
+
+function scoreArticle(a) {
+  const text = (a.title + ' ' + (a.description||'')).toLowerCase();
+  return SIGNAL_WORDS.reduce((s,w) => s + (text.includes(w) ? 1 : 0), 0);
+}
+
+function tagArticle(a) {
+  const text = (a.title + ' ' + (a.description||'')).toLowerCase();
+  if (/venture|funding|seed|series [abc]|y combinator|vc |investor|raise/.test(text)) return 'VENTURE';
+  if (/market|stock|nasdaq|s&p|rate|fed |gdp|economy|inflation/.test(text)) return 'MARKETS';
+  if (/management|leadership|strategy|ceo|founder|culture/.test(text)) return 'MGMT';
+  return 'AI';
+}
+
+function renderNews(articles) {
+  const nc = document.getElementById('news-container');
+  if (!articles.length) {
+    nc.innerHTML = '<div style="font-size:10px;color:var(--muted);padding:8px;">No articles found. Try refreshing tomorrow.</div>';
+    appendKeyReset();
+    return;
+  }
+  nc.innerHTML = articles.map((a,i) => {
+    const src = a.source?.name || a.source || '—';
+    const date = a.publishedAt ? new Date(a.publishedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '';
+    const url = a.url || a.link || '#';
+    return `
+    <a href="${url}" target="_blank" rel="noopener" style="text-decoration:none;display:flex;gap:12px;align-items:flex-start;padding:10px;background:rgba(255,255,255,0.015);border-left:2px solid rgba(200,255,0,0.25);margin-bottom:6px;cursor:pointer;transition:background 0.15s;" onmouseover="this.style.background='rgba(200,255,0,0.05)'" onmouseout="this.style.background='rgba(255,255,255,0.015)'">
+      <div style="font-size:9px;color:var(--green);min-width:20px;margin-top:2px;font-family:'Space Mono',monospace;">${String(i+1).padStart(2,'0')}</div>
+      <div style="flex:1;">
+        <div style="font-family:'DM Serif Display',serif;font-size:13px;line-height:1.35;margin-bottom:5px;color:#fff;">${a.title}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:8px;color:var(--muted);font-family:'Space Mono',monospace;">${src}</span>
+          <span style="font-size:7px;color:var(--green);background:rgba(200,255,0,0.1);padding:1px 6px;letter-spacing:1px;font-family:'Space Mono',monospace;">${tagArticle(a)}</span>
+          <span style="font-size:7px;color:rgba(255,255,255,0.2);font-family:'Space Mono',monospace;">${date}</span>
+        </div>
+      </div>
+      <div style="font-size:10px;color:rgba(200,255,0,0.45);flex-shrink:0;margin-top:2px;">↗</div>
+    </a>`;
+  }).join('');
+  appendKeyReset();
+}
+
+function showKeySetup(errorMsg) {
+  const nc = document.getElementById('news-container');
+  nc.innerHTML = `
+    <div style="padding:4px 0 16px;">
+      <div style="font-size:10px;color:rgba(255,255,255,0.5);line-height:1.9;margin-bottom:16px;">
+        Paste your <span style="color:var(--green);">GNews API</span> key below for real daily headlines.<br/>
+        Free at <a href="https://gnews.io/register" target="_blank" style="color:var(--green);text-decoration:none;">gnews.io/register</a> — 100 req/day free, no card needed.
+      </div>
+      <div style="display:flex;gap:8px;align-items:stretch;">
+        <input id="key-input" type="text" placeholder="Paste your GNews API key here..."
+          style="flex:1;font-family:'Space Mono',monospace;font-size:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.15);color:#fff;padding:8px 12px;outline:none;caret-color:var(--green);"/>
+        <button id="key-save-btn"
+          style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;padding:8px 16px;background:rgba(200,255,0,0.1);border:1px solid rgba(200,255,0,0.4);color:var(--green);cursor:pointer;white-space:nowrap;">
+          SAVE &amp; LOAD
+        </button>
+      </div>
+      ${errorMsg ? `<div style="font-size:9px;color:#F87171;margin-top:10px;font-family:'Space Mono',monospace;">${errorMsg}</div>` : ''}
+    </div>`;
+
+  const doSave = async () => {
+    const val = document.getElementById('key-input').value.trim();
+    if (!val) return;
+    localStorage.setItem(NEWS_KEY_STORAGE, val);
+    // clear old cache so it refetches with new key
+    const today = new Date().toDateString();
+    localStorage.removeItem('gnews_' + today);
+    await loadBriefing(val);
+  };
+  document.getElementById('key-save-btn').addEventListener('click', doSave);
+  document.getElementById('key-input').addEventListener('keydown', e => { if (e.key === 'Enter') doSave(); });
+}
+
+async function loadBriefing(apiKey) {
+  const today = new Date().toDateString();
+  const cacheKey = 'gnews_' + today;
+  const cached = localStorage.getItem(cacheKey);
+
+  // Always load startups in parallel (separate cache)
+  loadStartups();
+
+  if (cached) {
+    renderNews(JSON.parse(cached));
+    return;
+  }
+
+  const nc = document.getElementById('news-container');
+  nc.innerHTML = '<div class="spinner"></div><div style="text-align:center;font-size:8px;letter-spacing:2px;color:var(--muted);margin-top:8px;font-family:\'Space Mono\',monospace;">FETCHING HEADLINES...</div>';
+
+  try {
+    // Two parallel GNews queries — AI/tech + venture/startup funding
+    const base = 'https://gnews.io/api/v4/search';
+    const params = (q) => `?q=${encodeURIComponent(q)}&lang=en&max=10&sortby=publishedAt&apikey=${apiKey}`;
+
+    const [r1, r2] = await Promise.all([
+      fetch(base + params('artificial intelligence OR LLM OR "AI startup" OR "AI agent" OR OpenAI OR Anthropic OR "machine learning" OR "large language model"')),
+      fetch(base + params('"venture capital" OR "startup funding" OR "Series A" OR "Series B" OR "seed round" OR "Y Combinator" OR "AI infrastructure"'))
+    ]);
+
+    // GNews returns errors in the body with HTTP 200, so check both
+    const [d1, d2] = await Promise.all([r1.json(), r2.json()]);
+
+    if (d1.errors || d2.errors) {
+      const errMsg = (d1.errors || d2.errors)[0] || 'API error';
+      localStorage.removeItem(NEWS_KEY_STORAGE);
+      showKeySetup('Key error: ' + errMsg + ' — please re-enter your key.');
+      return;
+    }
+
+    const all = [...(d1.articles||[]), ...(d2.articles||[])];
+
+    // Deduplicate, filter, score, take top 7
+    const seen = new Set();
+    const filtered = all
+      .filter(a => {
+        const key = a.title;
+        if (!key || !a.url || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a,b) => scoreArticle(b) - scoreArticle(a))
+      .slice(0, 7);
+
+    localStorage.setItem(cacheKey, JSON.stringify(filtered));
+    renderNews(filtered);
+
+  } catch(e) {
+    nc.innerHTML = '';
+    showKeySetup('Could not connect. Check your key or internet connection. (' + e.message + ')');
+  }
+}
+
+async function loadStartups() {
+  const today = new Date().toDateString();
+  const cacheKey = 'startups_' + today;
+  const cached = localStorage.getItem(cacheKey);
+  let startups;
+  if (cached) {
+    startups = JSON.parse(cached);
+  } else {
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          model:'claude-sonnet-4-20250514', max_tokens:500,
+          system:'Return ONLY valid JSON array, no markdown, no preamble.',
+          messages:[{role:'user',content:`5 interesting startups in AI/fintech/infra worth knowing about right now. Mix of early and growth stage. Format exactly: [{"name":"...","stage":"Seed"|"Series A"|"Series B"|"Growth"|"Public","insight":"one key lesson or insight ≤15 words"}]`}]
+        })
+      });
+      const d = await res.json();
+      const txt = d.content.map(c=>c.text||'').join('');
+      startups = JSON.parse(txt.replace(/```json|```/g,'').trim());
+      localStorage.setItem(cacheKey, JSON.stringify(startups));
+    } catch(e) {
+      startups = [
+        {name:"Cognition AI",stage:"Series B",insight:"Devin proved AI can own entire async engineering workflows"},
+        {name:"Wayve",stage:"Growth",insight:"Real-world driving data beats simulation at scale"},
+        {name:"Anysphere (Cursor)",stage:"Series B",insight:"Won devtools by shipping relentlessly and staying close to users"},
+        {name:"Harvey AI",stage:"Series B",insight:"Regulated high-stakes verticals are the safest AI moat"},
+        {name:"Exa AI",stage:"Seed",insight:"Neural search is the memory layer AI agents actually need"},
+      ];
+    }
+  }
+  const sc = document.getElementById('startups-container');
+  sc.innerHTML = startups.map(s=>`
+    <div class="startup-item">
+      <div class="startup-row">
+        <span class="startup-name">${s.name}</span>
+        <span class="startup-stage">${s.stage}</span>
+      </div>
+      <div class="startup-insight">${s.insight}</div>
+    </div>`).join('');
+}
+
+function appendKeyReset() {
+  const nc = document.getElementById('news-container');
+  const div = document.createElement('div');
+  div.style.cssText = 'margin-top:10px;text-align:right;';
+  div.innerHTML = `<span style="font-size:7px;letter-spacing:2px;color:rgba(255,255,255,0.15);cursor:pointer;font-family:\'Space Mono\',monospace;" id="reset-key-link">CHANGE API KEY</span>`;
+  nc.appendChild(div);
+  document.getElementById('reset-key-link').addEventListener('click', () => {
+    localStorage.removeItem(NEWS_KEY_STORAGE);
+    showKeySetup();
+  });
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+(function initBriefing() {
+  const savedKey = localStorage.getItem(NEWS_KEY_STORAGE);
+  if (savedKey) {
+    loadBriefing(savedKey);
+  } else {
+    showKeySetup();
+    loadStartups();
+  }
+})();
+
+// ── READING TAB ───────────────────────────────────────────────────────────────
+(function buildReading() {
+  const week = getWeekNumber();
+  const current = DISCIPLINES[week % DISCIPLINES.length];
+  const chips = document.getElementById('discipline-chips');
+  chips.innerHTML = DISCIPLINES.map(d=>`
+    <div class="discipline-chip" style="
+      color:${d.label===current.label?'#000':d.color+'99'};
+      background:${d.label===current.label?d.color:d.color+'18'};
+      border:1px solid ${d.label===current.label?d.color:d.color+'35'};
+    ">${d.icon} ${d.label}</div>`).join('');
+
+  const note = document.getElementById('reading-note');
+  note.style.borderColor = current.color + '60';
+  note.style.background = hex(current.color, 0.04);
+  note.innerHTML = `<span style="font-size:8px;letter-spacing:2px;color:${current.color};">THIS WEEK: ${current.label.toUpperCase()}</span><br/><br/>${current.note}`;
+
+  const canons = document.getElementById('reading-canons');
+  canons.innerHTML = DISCIPLINES.map(d=>`
+    <div class="card card-body discipline-section">
+      <div class="card-label" style="color:${d.color};">${d.icon} ${d.label.toUpperCase()} — CANON</div>
+      ${d.books.map((b,i)=>`
+        <div class="book-row">
+          <span class="book-num" style="color:${d.color};">${i+1}</span>
+          <span class="book-title">${b}</span>
+        </div>`).join('')}
+    </div>`).join('');
+})();
+
+// ── FIGURE TAB ────────────────────────────────────────────────────────────────
+(function buildFigure() {
+  const fig = getCurrentFigure();
+  const c = DOMAIN_COLORS[fig.domain] || '#fff';
+  document.getElementById('figure-of-week').innerHTML = `
+    <div class="card-label" style="color:var(--purple);">FIGURE OF THE WEEK</div>
+    <div style="display:flex;gap:16px;align-items:flex-start;">
+      <div class="figure-avatar" style="background:${hex(c,0.1)};border:1px solid ${hex(c,0.3)};color:${c};">${fig.name[0]}</div>
+      <div style="flex:1;">
+        <div class="figure-name">${fig.name}</div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <span class="chip" style="color:${c};background:${hex(c,0.12)};">${fig.domain}</span>
+          <span class="chip" style="color:var(--muted);">${fig.era}</span>
+        </div>
+        <div class="figure-why">${fig.why}</div>
+      </div>
+    </div>
+    <button class="deep-btn" style="color:${c};border-color:${hex(c,0.4)};background:${hex(c,0.08)};" onclick="openDeepDive(${FIGURES.indexOf(fig)})">
+      → DEEP DIVE — BELIEFS · PRINCIPLES · WORKS · STUDY PLAN
+    </button>`;
+
+  const rosterLabel = document.getElementById('roster-label');
+  rosterLabel.textContent = `FULL ROSTER — ${FIGURES.length} FIGURES · CLICK TO DEEP DIVE`;
+
+  const chips = document.getElementById('roster-chips');
+  const weekIdx = getWeekNumber() % FIGURES.length;
+  chips.innerHTML = FIGURES.map((f,i)=>{
+    const fc = DOMAIN_COLORS[f.domain]||'#fff';
+    const isCur = i === weekIdx;
+    return `<span class="roster-chip" onclick="openDeepDive(${i})" style="
+      color:${isCur?'#000':fc+'99'};
+      background:${isCur?fc:fc+'12'};
+      border:1px solid ${isCur?fc:fc+'30'};
+    ">${f.name}</span>`;
+  }).join('');
+})();
+
+// ── DEEP DIVE MODAL ───────────────────────────────────────────────────────────
+const overlay = document.getElementById('modal-overlay');
+const modalClose = document.getElementById('modal-close');
+modalClose.addEventListener('click', closeModal);
+overlay.addEventListener('click', e => { if(e.target===overlay) closeModal(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+function closeModal() { overlay.classList.remove('open'); }
+
+// Modal sub-tabs
+document.querySelectorAll('.modal-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.modal-tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.modal-section').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('msec-'+btn.dataset.msec).classList.add('active');
+  });
+});
+
+async function openDeepDive(idx) {
+  const fig = FIGURES[idx];
+  const c = DOMAIN_COLORS[fig.domain] || '#fff';
+
+  // Reset modal
+  overlay.classList.add('open');
+  document.getElementById('modal-era').textContent = fig.domain.toUpperCase() + ' · ' + fig.era;
+  document.getElementById('modal-era').style.color = c;
+  document.getElementById('modal-name').textContent = fig.name;
+  document.getElementById('modal-tagline').textContent = '';
+  document.getElementById('modal-died').style.borderColor = c;
+  document.getElementById('modal-died').style.background = hex(c, 0.06);
+  document.getElementById('modal-died-label').style.color = c;
+  document.getElementById('modal-died-text').textContent = '';
+  document.getElementById('modal-contrarian').textContent = '';
+  ['beliefs','business','works','plan'].forEach(s=>document.getElementById('msec-'+s).innerHTML='');
+
+  // Reset to first tab
+  document.querySelectorAll('.modal-tab').forEach((b,i)=>b.classList.toggle('active',i===0));
+  document.querySelectorAll('.modal-section').forEach((s,i)=>s.classList.toggle('active',i===0));
+
+  // Show loader
+  const loader = document.getElementById('modal-loader');
+  loader.style.display = 'block';
+
+  const cacheKey = 'deepdive_' + fig.name;
+  let data = null;
+  const cached = localStorage.getItem(cacheKey);
+  if(cached) { data = JSON.parse(cached); }
+  else {
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          model:'claude-sonnet-4-20250514', max_tokens:1000,
+          system:"You are a world-class intellectual biographer. Return ONLY valid JSON, no markdown, no preamble.",
+          messages:[{role:'user',content:`Deep intellectual profile of ${fig.name} (${fig.era}), domain: ${fig.domain}.
+Return exactly:
+{"tagline":"one sentence worldview","coreBeliefs":[{"belief":"title","explanation":"2-3 sentences"},...]×4,"diedFor":"what principle they died or would die defending — specific and visceral, 2-3 sentences","businessPrinciples":[{"principle":"title","detail":"how it applies to building/investing, 2 sentences"},...]×3,"keyWorks":[{"title":"title","why":"one sentence reason to read first"},...]×3,"contrarian":"one belief everyone around them thought was crazy — 2 sentences","weekStudyPlan":["Day 1: ...","Day 2: ...","Day 3: ...","Day 4: ...","Day 5: ..."],"oneQuestion":"the single most important question to sit with after studying this person"}`}]
+        })
+      });
+      const d = await res.json();
+      const txt = d.content.map(c=>c.text||'').join('');
+      data = JSON.parse(txt.replace(/```json|```/g,'').trim());
+      localStorage.setItem(cacheKey, JSON.stringify(data));
+    } catch(e) {
+      data = null;
+    }
+  }
+
+  loader.style.display = 'none';
+  if(!data) { document.getElementById('modal-tagline').textContent = 'Could not load profile. Check your connection.'; return; }
+
+  // Fill header
+  document.getElementById('modal-tagline').textContent = '"' + data.tagline + '"';
+  document.getElementById('modal-died-text').textContent = data.diedFor;
+  document.getElementById('modal-contrarian').textContent = data.contrarian;
+
+  // Beliefs
+  document.getElementById('msec-beliefs').innerHTML = (data.coreBeliefs||[]).map((b,i)=>`
+    <div class="belief-row">
+      <div class="belief-num" style="color:${c};border-color:${hex(c,0.35)};">${i+1}</div>
+      <div>
+        <div class="belief-title">${b.belief}</div>
+        <div class="belief-text">${b.explanation}</div>
+      </div>
+    </div>`).join('');
+
+  // Business
+  document.getElementById('msec-business').innerHTML = (data.businessPrinciples||[]).map(p=>`
+    <div class="principle-row" style="background:${hex(c,0.03)};border-color:${hex(c,0.4)};">
+      <div class="principle-title">${p.principle}</div>
+      <div class="principle-text">${p.detail}</div>
+    </div>`).join('');
+
+  // Works
+  document.getElementById('msec-works').innerHTML = (data.keyWorks||[]).map((w,i)=>`
+    <div class="work-row">
+      <div class="work-num" style="color:${c};">${String(i+1).padStart(2,'0')}</div>
+      <div>
+        <div class="work-title">${w.title}</div>
+        <div class="work-why">${w.why}</div>
+      </div>
+    </div>`).join('');
+
+  // Study plan
+  const days = ['MON','TUE','WED','THU','FRI'];
+  document.getElementById('msec-plan').innerHTML =
+    (data.weekStudyPlan||[]).map((day,i)=>`
+      <div class="day-row">
+        <div class="day-label" style="color:${c};">${days[i]||'D'+(i+1)}</div>
+        <div class="day-text">${day.replace(/^Day \d+: /,'')}</div>
+      </div>`).join('') +
+    (data.oneQuestion ? `
+      <div class="question-box" style="background:${hex(c,0.06)};border:1px solid ${hex(c,0.2)};">
+        <div class="question-label" style="color:${c};">THE QUESTION TO SIT WITH</div>
+        <div class="question-text">"${data.oneQuestion}"</div>
+      </div>` : '');
+}
+</script>
+</body>
+</html>
